@@ -1,5 +1,7 @@
 # RGB MIC
 
+![RGB MIC with four illuminated keys and a glowing mic indicator on an oak tabletop](media/product/RGBmic-oak-textured.png)
+
 I built RGB MIC because the tiny microphone icon at the bottom of my screen was too easy to miss. I wanted to glance at my desk and know whether my mic was live. I also wanted to be able to mute it there and know it would stay muted even if an app turned the computer's microphone input back on.
 
 RGB MIC is a USB-C microphone with a dedicated status light and four programmable keys. **It starts muted.** Tap a key to go live and tap again to mute, or use push-to-talk when you only want the mic open while you're holding a key.
@@ -23,7 +25,7 @@ A compact USB-C voice microphone and 4-key RGB macropad built around a **Wavesha
 ## Features
 - **USB Voice Microphone (`RGB MIC Voice`)**: 48 kHz 16-bit mono UAC2 microphone (driverless on Windows/macOS/Linux) with real-time RP2040 Core 1 DSP (CIC-4 PDM decimation, 100 Hz HPF, 120 Hz hum notch, 8 kHz LPF, adaptive noise gate, AGC, and peak limiter).
 - **Interactive Web Configurator (`http://192.168.7.1`)**:
-  - Clickable case line drawing (`v1.step`) showing all 4 switches and the top mic port with live physical press feedback and a 12-color square popover picker.
+  - Clickable case line drawing (`v1case.step`) showing all 4 switches and the top mic port with live physical press feedback and a 12-color square popover picker.
   - **Preview on device** toggle to view your actual assigned LED colors/effects live on the hardware while in Setup mode (otherwise all 5 LEDs breathe blue in Setup mode).
   - Separate **Save** (saves to flash and stays in Setup mode) and **Save & use as microphone** (saves and reboots into Mic/Keyboard mode) buttons.
   - Guided ~60-second **Room Calibration** that tunes the noise floor, gate threshold, and speech gain to your room and saves to flash.
@@ -37,6 +39,23 @@ A compact USB-C voice microphone and 4-key RGB macropad built around a **Wavesha
   - **Hold Button 1 while plugging in USB** → boots straight into **Setup mode** (`http://192.168.7.1`).
   - **Hold Button 4 while plugging in USB** → boots straight into the **`RPI-RP2` USB flash drive** for UF2 firmware updates.
   - **Web UI → Advanced → Enter Firmware Update (UF2)** → reboots into `RPI-RP2` without unplugging.
+
+## Hardware & Bill of Materials (BOM)
+
+| Qty | Designator | Part | Footprint | LCSC | Role |
+|---:|---|---|---|---|---|
+| 1 | `U1` | **Waveshare RP2040-Zero** | RP2040-Zero | `C5350143` | MCU + USB-C + onboard WS2812 (`GP16`) |
+| 1 | `U3` | **Knowles SPH0641LM4H-1** | 5-pin SMD MEMS | `C497724` | PDM digital MEMS microphone |
+| 4 | `SW1`–`SW4` | **Kailh Choc hot-swap sockets** + Choc switches | `CHOC_SWAP_S` | `C5333465` | 4× low-profile mechanical keys |
+| 5 | `LED0`–`LED4` | **SK6812MINI-E** reverse-mount RGB LED | 4-pin SMD | `C5149201` | 4× under-switch LEDs + 1× top mic LED |
+| 5 | `C1, C3–C6` | **100 nF** ceramic capacitor (`CL05B104KO5NNNC`) | `0402` | `C1525` | 3.3 V mic & 5 V LED decoupling |
+| 1 | `C2` | **10 µF** ceramic capacitor (`CL10A106KP8NNNC`) | `0603` | `C19702` | 5 V bulk decoupling for LED chain |
+| 1 | `R1` | **33 Ω** resistor (`0402WGF330JTCE`) | `0402` | `C25105` | Series data resistor on `GP12` LED line |
+
+### Mechanical & Manufacturing Files (`hardware/`)
+- **Case:** [v1case.step](hardware/v1case.step) (3D-printable enclosure, 31.8 × 114.2 mm)
+- **Keycaps:** [keycap.step](hardware/keycap.step) (Choc keycap model)
+- **PCB Fab & Assembly:** [Gerber_RP2040mic_PCB_RP2040mic_2_2026-12-20.zip](hardware/Gerber_RP2040mic_PCB_RP2040mic_2_2026-12-20.zip), [BOM_RP2040mic_2026-12-20.csv](hardware/BOM_RP2040mic_2026-12-20.csv), [PickAndPlace_PCB_RP2040mic_2_2026-12-20.csv](hardware/PickAndPlace_PCB_RP2040mic_2_2026-12-20.csv)
 
 ## Hardware Pinout
 | Component | Pin(s) | Notes |
@@ -55,5 +74,5 @@ A compact USB-C voice microphone and 4-key RGB macropad built around a **Wavesha
 ## Repository Layout
 - `firmware/mic_web_test/` — Pico SDK C/C++ firmware + embedded web configurator (`content/index.shtml`)
 - `firmware/v35/` — Latest compiled `.uf2`
-- `hardware/` — PCB DXF (`PCB_RP2040mic_2_2026-12-19.dxf`), case STEP (`v1.step`), reference pinouts
+- `hardware/` — PCB Gerbers, BOM, Pick-and-Place CSV, case STEP (`v1case.step`), and keycap STEP (`keycap.step`)
 - `docs/` — [llm_config_prompt.md](docs/llm_config_prompt.md) (AI prompt & JSON config schema)
