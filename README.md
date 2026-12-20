@@ -4,6 +4,10 @@ I built RGB MIC because the tiny microphone icon at the bottom of my screen was 
 
 RGB MIC is a USB-C microphone with a dedicated status light and four programmable keys. **It starts muted.** Tap a key to go live and tap again to mute, or use push-to-talk when you only want the mic open while you're holding a key.
 
+## Demo
+
+![RGB MIC animated demo showing per-key RGB colors, flashing red live indicator, Choc V1 switches, browser configurator, and AI macro JSON import](media/product/RGBmic-demo.gif)
+
 ## How mute works
 
 The firmware checks two independent mute settings before sending audio over USB. If either RGB MIC or the computer has muted the mic, the computer receives silence. **Unmuting on the computer leaves the device mute in place.** If you mute only in an app, that app can still unmute itself.
