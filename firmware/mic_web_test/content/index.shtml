@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RGB MIC @RGB_MIC_FW_VERSION@</title>
+  <style>
+    :root {
+      --ink: #10201d; --muted: #52635f; --line: #cfdad6;
+      --card: rgba(255,255,255,0.86); --good: #00795f; --warn: #b7791f; --bad: #aa1e14;
+      --accent: #0b8068; --soft: #edf6f2; --shadow: 0 24px 70px rgba(31,53,47,0.13);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 15% 10%, rgba(114,210,177,0.32), transparent 34rem),
+                  linear-gradient(135deg, #f2fbf7 0%, #e8efeb 52%, #f6f1e5 100%);
+    }
+    .page { width: min(980px, calc(100% - 32px)); margin: 0 auto; padding: 26px 0 44px; }
+    h1 { margin: 0; font-size: clamp(2.2rem, 6vw, 4rem); letter-spacing: -0.07em; line-height: 0.95; }
+    .lede { margin: 10px 0 18px; color: var(--muted); line-height: 1.5; }
+    .card { border: 1px solid var(--line); background: var(--card); border-radius: 18px;
+            box-shadow: var(--shadow); padding: 18px; margin: 16px 0; }
+    .banner { padding: 14px 18px; border-radius: 18px; border: 1px solid var(--line);
+              font-weight: 700; background: rgba(235,253,247,0.9); color: #005f4f; }
+    .banner.bad { background: #fdeeee; color: var(--bad); border-color: #efc7c3; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 0.9rem; }
+    .pill { padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,0.7); }
+    .big { display: flex; gap: 28px; flex-wrap: wrap; align-items: baseline; margin-bottom: 12px; }
+    .big div { font-size: 0.85rem; color: var(--muted); }
+    .big strong { display: block; font-size: 2.4rem; letter-spacing: -0.04em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .meter { position: relative; height: 28px; border-radius: 10px; background: var(--soft); overflow: hidden; border: 1px solid var(--line); }
+    .meter .fill { position: absolute; inset: 0 auto 0 0; width: 0; transition: width 80ms linear;
+                   background: linear-gradient(90deg, #2bb58e 0%, #2bb58e 55%, #e0b43c 75%, #d9534a 100%); background-size: var(--w, 100%) 100%; }
+    .meter .peak { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--ink); left: 0; transition: left 80ms linear; }
+    .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.75rem; margin-top: 4px; }
+    canvas { width: 100%; height: 180px; display: block; border-radius: 12px; background: #f9fcfb; border: 1px solid var(--line); }
+    h2 { margin: 0 0 10px; font-size: 1.05rem; letter-spacing: -0.02em; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+    td:last-child, #scanTable td { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+    label.check { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .ctl { display: grid; gap: 4px; }
+    .ctl label { display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--muted); }
+    .ctl label b { color: var(--ink); font-variant-numeric: tabular-nums; }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    .fwbadge { display: inline-block; vertical-align: middle; margin-left: 10px; padding: 4px 12px; border-radius: 999px; font-size: 1.1rem; font-weight: 800; letter-spacing: 0; background: #0f766e; color: #fff; }
+    .fwbadge.warn { background: #b45309; }
+    .modecard { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .modecard > div { flex: 1 1 320px; line-height: 1.5; }
+    .savednote { margin-top: 6px; font-size: 0.9rem; opacity: 0.75; }
+    .savebtn { font: inherit; font-weight: 700; padding: 12px 18px; border-radius: 12px; border: 0; cursor: pointer; background: #0f766e; color: #fff; }
+    .savebtn:disabled { opacity: 0.6; cursor: default; }
+    .calhead { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.9rem; }
+    .calcount { font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .caltitle { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; margin: 6px 0; }
+    .caltext { font-size: 1.35rem; line-height: 1.6; }
+    .caltext p { margin: 4px 0; padding: 4px 10px; border-radius: 10px; }
+    .caltext p.now { background: #e3f4ee; }
+    .caltext .hint { font-size: 0.95rem; color: var(--muted); }
+    .calwarn { padding: 10px 14px; border-radius: 12px; background: #fff4e0; color: #7a4b00; margin-bottom: 10px; }
+    .savebtn.ghost { background: transparent; color: #0f766e; border: 2px solid #0f766e; }
+    .linkbtn { font: inherit; background: none; border: 0; color: #0f766e; text-decoration: underline; cursor: pointer; padding: 6px; }
+    .bigbtn { font-size: 1.2rem; padding: 16px 28px; }
+    .advanced { padding: 12px 18px; }
+    .advanced summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+    .advanced .card { box-shadow: none; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+    .tag.on { background: #dff5ec; color: var(--good); }
+    .tag.off { background: #f1f1ee; color: var(--muted); }
+    .tag.live { background: #d93025; color: #fff; }
+    .tag.wispr { background: #0aa; color: #fff; }
+    .srcbtn { font: inherit; font-weight: 600; padding: 7px 12px; border-radius: 10px; border: 2px solid #0f766e; background: transparent; color: #0f766e; cursor: pointer; }
+    .srcbtn.sel { background: #0f766e; color: #fff; }
+    .srcbtn small { font-weight: 400; opacity: 0.85; }
+    [hidden] { display: none !important; }
+    .devwrap { display: flex; gap: 28px; flex-wrap: wrap; align-items: stretch; }
+    .case-col { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; position: relative; }
+    .devsvg { display: block; user-select: none; overflow: visible; }
+    .cad-shell { fill: #f8fafc; stroke: #1f2937; stroke-width: 1.15; }
+    .cad-bevel { fill: none; stroke: #9ca3af; stroke-width: 0.6; opacity: 0.65; }
+    .hit { cursor: pointer; }
+    .hit .cutout { fill: #ffffff; stroke: #1f2937; stroke-width: 0.95; transition: stroke 120ms, stroke-width 120ms, fill 120ms; }
+    .hit .keycap { fill: none; stroke: #9ca3af; stroke-width: 0.6; }
+    .hit .mic-ring { fill: #ffffff; stroke: #1f2937; stroke-width: 1.0; transition: stroke 120ms, stroke-width 120ms; }
+    .hit:hover .cutout, .hit:hover .mic-ring { stroke: #0f766e; stroke-width: 1.4; }
+    .hit.sel .cutout, .hit.sel .mic-ring { stroke: #0f766e; stroke-width: 1.75; }
+    .hit.down .cutout { fill: #e3f4ee; }
+    .hit .sel-ring { fill: none; stroke: #0f766e; stroke-width: 1.05; stroke-dasharray: 3 2.2; opacity: 0; transition: opacity 120ms; }
+    .hit.sel .sel-ring { opacity: 1; }
+    .hit .sw-num { fill: #6b7280; font-size: 7.5px; font-weight: 700; pointer-events: none; }
+    .hit .sw-act { fill: #10201d; font-size: 8.5px; font-weight: 700; pointer-events: none; }
+    .led-bar { cursor: pointer; stroke: rgba(0,0,0,0.16); stroke-width: 0.45; }
+    .led-bar:hover { filter: brightness(0.92); }
+    .deved { flex: 1 1 300px; display: flex; flex-direction: column; justify-content: space-between; min-height: 620px; }
+    .ed-body { display: grid; gap: 14px; align-content: start; }
+    .deved select, .deved textarea { font: inherit; font-size: 0.9rem; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); width: 100%; }
+    .deved textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; min-height: 54px; resize: vertical; }
+    .mhint { font-size: 0.78rem; color: var(--muted); }
+    .ex-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 2px; }
+    .exbtn { text-align: center; padding: 6px 8px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: #f8fbfa; color: var(--ink); font: inherit; font-size: 0.8rem; font-weight: 600; transition: border-color 120ms; }
+    .exbtn:hover { border-color: #0f766e; }
+    .color-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .color-chip { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 3px; border-radius: 9px; cursor: pointer; border: 1.5px solid var(--line); background: #fff; transition: border-color 120ms; }
+    .color-chip:hover, .color-chip.open { border-color: #0f766e; }
+    .cdot { width: 100%; height: 100%; border-radius: 6px; border: 1px solid rgba(0,0,0,0.16); }
+    .swatch-pop { position: absolute; z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: 0 12px 30px rgba(16,32,29,0.16); display: grid; grid-template-columns: repeat(4, 28px); gap: 6px; }
+    .cbtn { width: 28px; height: 28px; padding: 0; border-radius: 6px; cursor: pointer; border: 1.5px solid rgba(0,0,0,0.18); transition: transform 80ms, box-shadow 100ms; }
+    .cbtn:hover { transform: scale(1.1); }
+    .cbtn.sel { border-color: #0f766e; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0f766e; }
+    .bright-bar { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+    .ed-foot { padding-top: 12px; margin-top: 10px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .subbtn { font: inherit; font-weight: 600; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: #f8fbfa; color: var(--ink); cursor: pointer; font-size: 0.88rem; }
+    .subbtn:hover { border-color: #0f766e; }
+    .iomsg { font-size: 0.84rem; font-weight: 600; color: var(--good); }
+    .iomsg.err { color: var(--bad); }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>RGB MIC <span id="fwBadge" class="fwbadge">firmware @RGB_MIC_FW_VERSION@</span></h1>
+    <p class="lede">Calibrate once where the mic will live. After that it's a plain USB microphone called <b>RGB MIC Voice</b>, tuned for speech.</p>
+
+    <div id="banner" class="banner">Connecting&hellip;</div>
+
+    <section class="card" id="devCard">
+      <h2>1. Switches &amp; Lights</h2>
+      <p class="lede" style="margin:0 0 16px;font-size:0.9rem">Click a switch or the mic to configure it. Click the color bar on any button (or the color square) to pick a color.</p>
+      <div class="devwrap">
+        <div class="case-col" id="caseCol">
+          <svg class="devsvg" viewBox="0 0 124 384" width="212" height="656" aria-label="RGB MIC case">
+            <rect class="cad-shell" x="11" y="9" width="101.8" height="365.3" rx="6.4"/>
+            <rect class="cad-bevel" x="12.9" y="10.9" width="98.0" height="361.5" rx="4.5"/>
+
+            <g class="hit" id="svgMic" data-id="mic">
+              <circle class="sel-ring" cx="61.9" cy="26.9" r="14.5"/>
+              <circle class="mic-ring" cx="61.9" cy="26.9" r="10.4"/>
+              <circle id="svgLed4" class="led-bar" data-cid="mic" cx="61.9" cy="26.9" r="6.8" fill="#ffe0a3"/>
+              <circle cx="61.9" cy="26.9" r="2.2" fill="none" stroke="#1f2937" stroke-width="0.9"/>
+            </g>
+
+            <g class="hit" id="svgSw3" data-id="3">
+              <rect class="sel-ring" x="34.7" y="60.3" width="54.4" height="54.4" rx="5"/>
+              <rect class="cutout" x="38.7" y="64.3" width="46.4" height="46.4" rx="2.5"/>
+              <rect class="keycap" x="42.2" y="67.8" width="39.4" height="39.4" rx="2"/>
+              <text class="sw-num" x="61.9" y="77.2" text-anchor="middle">4</text>
+              <text class="sw-act" id="svgLbl3" x="61.9" y="88.5" text-anchor="middle">Setup</text>
+              <rect id="svgLed3" class="led-bar" data-cid="3" x="46.4" y="94.5" width="31" height="8.5" rx="3" fill="#3b82f6"/>
+            </g>
+
+            <g class="hit" id="svgSw2" data-id="2">
+              <rect class="sel-ring" x="34.7" y="117.9" width="54.4" height="54.4" rx="5"/>
+              <rect class="cutout" x="38.7" y="121.9" width="46.4" height="46.4" rx="2.5"/>
+              <rect class="keycap" x="42.2" y="125.4" width="39.4" height="39.4" rx="2"/>
+              <text class="sw-num" x="61.9" y="134.8" text-anchor="middle">3</text>
+              <text class="sw-act" id="svgLbl2" x="61.9" y="146.1" text-anchor="middle">PTT</text>
+              <rect id="svgLed2" class="led-bar" data-cid="2" x="46.4" y="152.1" width="31" height="8.5" rx="3" fill="#22c55e"/>
+            </g>
+
+            <g class="hit" id="svgSw1" data-id="1">
+              <rect class="sel-ring" x="34.7" y="175.5" width="54.4" height="54.4" rx="5"/>
+              <rect class="cutout" x="38.7" y="179.5" width="46.4" height="46.4" rx="2.5"/>
+              <rect class="keycap" x="42.2" y="183.0" width="39.4" height="39.4" rx="2"/>
+              <text class="sw-num" x="61.9" y="192.4" text-anchor="middle">2</text>
+              <text class="sw-act" id="svgLbl1" x="61.9" y="203.7" text-anchor="middle">Wispr</text>
+              <rect id="svgLed1" class="led-bar" data-cid="1" x="46.4" y="209.7" width="31" height="8.5" rx="3" fill="#cfe8ff"/>
+            </g>
+
+            <g class="hit sel" id="svgSw0" data-id="0">
+              <rect class="sel-ring" x="34.7" y="233.1" width="54.4" height="54.4" rx="5"/>
+              <rect class="cutout" x="38.7" y="237.1" width="46.4" height="46.4" rx="2.5"/>
+              <rect class="keycap" x="42.2" y="240.6" width="39.4" height="39.4" rx="2"/>
+              <text class="sw-num" x="61.9" y="250.0" text-anchor="middle">1</text>
+              <text class="sw-act" id="svgLbl0" x="61.9" y="261.3" text-anchor="middle">Mic</text>
+              <rect id="svgLed0" class="led-bar" data-cid="0" x="46.4" y="267.3" width="31" height="8.5" rx="3" fill="#ef4444"/>
+            </g>
+          </svg>
+          <div class="swatch-pop" id="casePop" hidden></div>
+        </div>
+
+        <div class="deved">
+          <div class="ed-body">
+            <div class="row" style="justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--line)">
+              <strong id="swTitle" style="font-size:1.1rem;color:var(--ink)">Switch 1</strong>
+              <div class="row">
+                <span id="swStateTag" class="tag off">released</span>
+                <button type="button" id="swReset" class="linkbtn">Reset defaults</button>
+              </div>
+            </div>
+
+            <div id="swPanel" style="display:grid;gap:12px">
+              <div class="ctl">
+                <label for="swAct"><span>Function</span></label>
+                <select id="swAct">
+                  <option value="1">Mic toggle (tap) + Wispr (hold)</option>
+                  <option value="0">Mic toggle</option>
+                  <option value="2">Wispr toggle</option>
+                  <option value="3">Push-to-talk (hold)</option>
+                  <option value="4">Setup mode</option>
+                  <option value="5">Macro script</option>
+                  <option value="6">Off</option>
+                </select>
+              </div>
+              <div id="macroBox" class="ctl" hidden>
+                <label for="macroText"><span>Macro script</span></label>
+                <textarea id="macroText" spellcheck="false" maxlength="95" placeholder="DOWN:CTRL TAP:V UP:CTRL"></textarea>
+                <div class="mhint">Tokens: <code>TAP:KEY</code>, <code>DOWN:KEY</code>, <code>UP:KEY</code>, <code>WAIT:100</code></div>
+                <div class="ex-grid" id="exGrid"></div>
+              </div>
+            </div>
+
+            <div class="grid2" style="gap:10px">
+              <div class="ctl">
+                <label for="ledTrig"><span>Light when</span></label>
+                <select id="ledTrig">
+                  <option value="0">Auto (follows function)</option>
+                  <option value="1">When pushed</option>
+                  <option value="2">When mic is live</option>
+                  <option value="3">When Wispr is on</option>
+                  <option value="4">In setup mode</option>
+                  <option value="5">Always on</option>
+                  <option value="6">Off</option>
+                </select>
+              </div>
+              <div class="ctl">
+                <label for="ledEff"><span>Effect</span></label>
+                <select id="ledEff">
+                  <option value="0">Solid</option>
+                  <option value="1">Blink</option>
+                  <option value="2">Flash 2 colors</option>
+                  <option value="3">Breathe</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="colorField" class="ctl" style="position:relative">
+              <label><span>LED Color</span></label>
+              <div class="color-row">
+                <button type="button" class="color-chip" id="chip1" title="Primary color">
+                  <span class="cdot" id="dot1" style="background:#ef4444"></span>
+                </button>
+                <button type="button" class="color-chip" id="chip2" title="Second flash color" hidden>
+                  <span class="cdot" id="dot2" style="background:#22c55e"></span>
+                </button>
+              </div>
+              <div class="swatch-pop" id="swatchPop" style="top:calc(100% + 6px);left:0" hidden></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="bright-bar">
+              <div class="ctl">
+                <label for="brightSlider">
+                  <span>LED Brightness</span>
+                  <span class="row" style="gap:12px">
+                    <label class="check" style="font-size:0.82rem;color:var(--muted)"><input type="checkbox" id="previewLed"> Preview on device</label>
+                    <b id="brightVal">50%</b>
+                  </span>
+                </label>
+                <input type="range" id="brightSlider" min="0" max="100" step="5" value="50">
+              </div>
+            </div>
+            <div class="ed-foot">
+              <button type="button" id="swSaveOnly" class="savebtn ghost" style="padding:10px 16px;font-size:0.9rem">Save</button>
+              <button type="button" id="swSaveMic" class="savebtn" style="padding:10px 16px;font-size:0.9rem">Save &amp; use as microphone</button>
+              <span id="swSaveMsg" class="iomsg"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="ioCard">
+      <h2>2. Import / Export &amp; AI Prompt</h2>
+      <p class="lede" style="margin:0 0 12px;font-size:0.9rem">Copy the prompt into any LLM, describe what you want each button and light to do, then paste the JSON (or load a <code>.json</code> file) below.</p>
+      <div class="row" style="margin-bottom:10px">
+        <button type="button" id="copyPromptBtn" class="savebtn" style="padding:9px 14px;font-size:0.88rem">Copy AI Prompt</button>
+        <button type="button" id="exportBtn" class="subbtn">Export JSON</button>
+        <button type="button" id="dlBtn" class="subbtn">Download .json</button>
+        <label class="subbtn" style="display:inline-block">Load .json file<input type="file" id="fileInput" accept=".json,application/json,text/plain" hidden></label>
+        <span id="ioMsg" class="iomsg"></span>
+      </div>
+      <textarea id="importText" spellcheck="false" style="width:100%;min-height:92px;font-family:ui-monospace,monospace;font-size:0.82rem;padding:9px 10px;border-radius:10px;border:1px solid var(--line)" placeholder='Paste JSON config from your LLM here, then click "Apply Config"...'></textarea>
+      <div class="row" style="margin-top:8px;justify-content:space-between">
+        <button type="button" id="applyImportBtn" class="savebtn ghost" style="padding:8px 14px;font-size:0.88rem">Apply Config</button>
+        <button type="button" id="loadSampleBtn" class="linkbtn">Try sample (&ldquo;Btn 1 flash red/green, Btn 2 red when mic active&rdquo;)</button>
+      </div>
+    </section>
+
+    <section class="card" id="calCard">
+      <div id="calIdle">
+        <h2>3. Room Calibration</h2>
+        <p class="lede" style="margin:0 0 14px">Put the mic where it will live and sit where you'll talk. You'll stay quiet,
+          read a few lines, whisper two lines, then stay quiet again. About a minute; the page tells you what to do.</p>
+        <button id="calStart" class="savebtn bigbtn" type="button" disabled>Waiting for the board&hellip;</button>
+        <div id="savedNote" class="savednote"></div>
+      </div>
+      <div id="calRun" hidden>
+        <div class="calhead"><span id="calStep"></span><span id="calCount" class="calcount"></span></div>
+        <div id="calTitle" class="caltitle"></div>
+        <div id="calText" class="caltext"></div>
+        <div class="meter" style="margin-top:12px"><div class="fill" id="calFill"></div></div>
+        <div class="scale"><span id="calWait"></span><span><button id="calCancel" class="linkbtn" type="button">Cancel</button></span></div>
+      </div>
+      <div id="calDone" hidden>
+        <h2>Calibration done</h2>
+        <div id="calWarn" class="calwarn" hidden></div>
+        <table id="calTable"></table>
+        <div class="row" style="margin-top:16px">
+          <button id="calApplyMic" class="savebtn bigbtn" type="button">Save &amp; use as microphone</button>
+          <button id="calAgain" class="linkbtn" type="button">Run again</button>
+        </div>
+        <p class="savednote">The board restarts as a plain USB microphone with these settings, every time it's plugged in.
+          To come back here later, tap <b>Switch 4</b> or the <b>BOOT</b> button on the board.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="margin-bottom:10px">
+        <span>Mic <span class="tag on">SPH0641LM4H-1 PDM</span></span>
+        <span>USB mic <span id="usbTag" class="tag off">idle</span></span>
+        <span>Button <span id="liveTag" class="tag off">&ndash;</span></span>
+        <span>Gate <span id="gateTag" class="tag off">&ndash;</span></span>
+      </div>
+      <div class="meter"><div class="fill" id="fill"></div><div class="peak" id="peakMark"></div></div>
+      <div class="scale"><span>what the computer hears</span><span id="out">&ndash;</span></div>
+    </section>
+
+    <details class="card advanced" id="advBox">
+      <summary>Advanced</summary>
+
+    <section class="card modecard">
+      <div>Keep the current settings without calibrating: save them and switch to mic mode.</div>
+      <button id="saveMic" class="savebtn ghost" type="button">Save &amp; switch to mic mode</button>
+    </section>
+
+    <section class="card modecard">
+      <div><b>Firmware update (UF2):</b> reboot the board into the <code>RPI-RP2</code> USB flash drive without opening the case. (You can also hold <b>Button 4</b> while plugging in USB.)</div>
+      <button id="bootselBtn" class="savebtn ghost" type="button">Enter Firmware Update (UF2)</button>
+    </section>
+
+    <section class="card">
+      <div class="big">
+        <div>Gain<strong id="gain">&ndash;</strong></div>
+        <div>Speech band<strong id="vrms">&ndash;</strong></div>
+        <div>Noise floor<strong id="floor">&ndash;</strong></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Voice settings</h2>
+      <div class="grid2">
+        <div class="ctl">
+          <label class="check"><span>Automatic gain</span><input type="checkbox" id="agc"></label>
+          <label class="check"><span>Remove 120 Hz mains hum</span><input type="checkbox" id="hum"></label>
+          <label>Target speech level <b id="targetV"></b></label>
+          <input type="range" id="target" min="-40" max="-6" step="1">
+          <label>Max gain <b id="maxGainV"></b></label>
+          <input type="range" id="maxGain" min="0" max="50" step="1">
+        </div>
+        <div class="ctl">
+          <label class="check"><span>Noise gate</span><input type="checkbox" id="gate"></label>
+          <label>Gate opens above <b id="gateDbV"></b></label>
+          <input type="range" id="gateDb" min="-90" max="-30" step="1">
+          <label>Closed gate turns down by <b id="gateFloorV"></b></label>
+          <input type="range" id="gateFloor" min="-60" max="0" step="1">
+        </div>
+      </div>
+      <p class="lede" style="margin:12px 0 0;font-size:0.9rem">The gate opens a few dB over the measured room noise (room calibration sets how far), or at "Gate opens above" if that's higher. When automatic gain is off, Max gain is used as a fixed gain.</p>
+    </section>
+
+    <section class="card">
+      <h2>Output waveform (~10 ms, what the computer hears)</h2>
+      <canvas id="wave" width="900" height="180"></canvas>
+    </section>
+
+    <section class="card">
+      <h2>Level history (last 30 s): speech band in vs. sent</h2>
+      <canvas id="hist" width="900" height="180"></canvas>
+    </section>
+
+    <section class="card">
+      <h2>Details</h2>
+      <table>
+        <tr><td>Status</td><td id="status">&ndash;</td></tr>
+        <tr><td>Sample rate</td><td id="rate">&ndash;</td></tr>
+        <tr><td>Full-band level</td><td id="rms">&ndash;</td></tr>
+        <tr><td>Speech level estimate</td><td id="speech">&ndash;</td></tr>
+        <tr><td>DC offset (24-bit)</td><td id="dc">&ndash;</td></tr>
+        <tr><td>Channel in use</td><td id="channel">&ndash;</td></tr>
+        <tr><td>Min / max raw sample</td><td id="minmax">&ndash;</td></tr>
+        <tr><td>Samples dropped (no USB reader)</td><td id="dropped">&ndash;</td></tr>
+        <tr><td>Pins (PDM CLK / DATA)</td><td id="pins">&ndash;</td></tr>
+        <tr><td>Uptime</td><td id="uptime">&ndash;</td></tr>
+        <tr><td>DSP load (core 1)</td><td id="dspLoad">&ndash;</td></tr>
+        <tr><td>Firmware</td><td id="fw">&ndash;</td></tr>
+      </table>
+      <div class="row" style="margin-top:12px">
+        <label class="check"><input type="checkbox" id="led" checked> Onboard LED shows output level</label>
+      </div>
+    </section>
+    </details>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const FLOOR = -90;
+    const histIn = [], histOut = [], floorHist = [];
+    let ledTouched = 0, cfgTouched = 0;
+
+    const STATUS = {
+      ok: ['Microphone is working.', false],
+      no_samples: ['No samples from the PDM receiver. Firmware problem, try re-flashing.', true],
+      stuck_low: ['DATA line is always 0. Check 3V3 power, DATA to GP13, CLOCK to GP14, SELECT to GND.', true],
+      stuck_high: ['DATA line is always 1. Check DATA to GP13 and CLOCK to GP14.', true],
+      stuck: ['Data never changes. Check CLOCK to GP14 and DATA to GP13.', true]
+    };
+
+    const pct = db => Math.max(0, Math.min(100, (db - FLOOR) / -FLOOR * 100));
+    const dpr = () => window.devicePixelRatio || 1;
+
+    function sizeCanvas(c) {
+      const r = c.getBoundingClientRect(), d = dpr();
+      if (c.width !== Math.round(r.width * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
+      return c.getContext('2d');
+    }
+
+    function drawWave(samples) {
+      const c = $('wave'), g = sizeCanvas(c), w = c.width, h = c.height;
+      g.clearRect(0, 0, w, h);
+      g.strokeStyle = '#cfdad6'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+      g.strokeStyle = '#0b8068'; g.lineWidth = 2 * dpr(); g.beginPath();
+      samples.forEach((s, i) => {
+        const x = i / (samples.length - 1) * w, y = h / 2 - s / 32768 * (h / 2 - 4);
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      });
+      g.stroke();
+      g.fillStyle = '#52635f'; g.font = `${12 * dpr()}px system-ui`;
+      g.fillText('full scale', 8, 16 * dpr());
+    }
+
+    function drawHist() {
+      const c = $('hist'), g = sizeCanvas(c), w = c.width, h = c.height, n = 300;
+      g.clearRect(0, 0, w, h);
+      g.strokeStyle = '#e3ebe8'; g.lineWidth = 1;
+      for (const db of [-30, -60]) { const y = h - pct(db) / 100 * h; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      const line = (arr, color) => {
+        if (!arr.length) return;
+        g.strokeStyle = color; g.lineWidth = 2 * dpr(); g.beginPath();
+        arr.forEach((db, i) => { const x = w - (arr.length - 1 - i) / (n - 1) * w, y = h - pct(db) / 100 * h; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+        g.stroke();
+      };
+      line(histIn, '#9fb3ad');
+      line(histOut, '#0b8068');
+      g.fillStyle = '#52635f'; g.font = `${12 * dpr()}px system-ui`;
+      g.fillText('grey = speech band in, green = sent', 8, 16 * dpr());
+    }
+
+    function setCfgUi(cfg) {
+      if (Date.now() - cfgTouched < 1500) return;
+      $('agc').checked = cfg.agc; $('gate').checked = cfg.gate; $('hum').checked = cfg.hum;
+      for (const k of ['target', 'maxGain', 'gateDb', 'gateFloor']) { $(k).value = cfg[k]; }
+      showCfgLabels();
+    }
+    function showCfgLabels() {
+      $('targetV').textContent = $('target').value + ' dBFS';
+      $('maxGainV').textContent = '+' + $('maxGain').value + ' dB';
+      $('gateDbV').textContent = $('gateDb').value + ' dB';
+      $('gateFloorV').textContent = $('gateFloor').value + ' dB';
+    }
+    let sendTimer = 0;
+    function sendCfg() {
+      cfgTouched = Date.now(); showCfgLabels();
+      clearTimeout(sendTimer);
+      sendTimer = setTimeout(() => {
+        const body = `agc=${$('agc').checked ? 1 : 0}&hum=${$('hum').checked ? 1 : 0}&gate=${$('gate').checked ? 1 : 0}&target=${$('target').value}` +
+                     `&maxGain=${$('maxGain').value}&gateDb=${$('gateDb').value}&gateFloor=${$('gateFloor').value}`;
+        fetch('/voice.cgi', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(() => {});
+      }, 150);
+    }
+    for (const k of ['agc', 'gate', 'hum']) $(k).addEventListener('change', sendCfg);
+    for (const k of ['target', 'maxGain', 'gateDb', 'gateFloor']) $(k).addEventListener('input', sendCfg);
+
+    async function poll() {
+      try {
+        const ctl = new AbortController(), t0 = Date.now();
+        const timer = setTimeout(() => ctl.abort(), 1500);
+        const url = $('advBox').open ? '/micw.json' : '/mic.json';
+        const r = await fetch(url, { cache: 'no-store', signal: ctl.signal });
+        const d = await r.json();
+        clearTimeout(timer);
+        boardReady(Date.now() - t0, d);
+        const [msg, bad] = STATUS[d.status] || ['Unknown status ' + d.status, true];
+        $('banner').textContent = msg + (d.status === 'ok' && !d.usb ? ' Open it in an app (or Sound settings) to start the USB stream.' : '');
+        $('banner').className = 'banner' + (bad ? ' bad' : '');
+        $('usbTag').textContent = d.usb ? 'streaming' : 'idle'; $('usbTag').className = 'tag ' + (d.usb ? 'on' : 'off');
+        $('liveTag').textContent = d.wispr ? 'WISPR dictation (press to stop)' : d.live ? 'MIC ON' : 'mic off (tap = on, hold 1 s = Wispr)';
+        $('liveTag').className = 'tag ' + (d.wispr ? 'wispr' : d.live ? 'live' : 'off');
+        $('gateTag').textContent = d.cfg.gate ? (d.gateOpen ? 'open' : 'closed') + ' (opens at ' + d.openAt.toFixed(0) + ' dB)' : 'off';
+        $('gateTag').className = 'tag ' + (d.cfg.gate && d.gateOpen ? 'on' : 'off');
+        $('out').textContent = d.outRms.toFixed(1) + ' dBFS';
+        $('gain').textContent = '+' + d.gain.toFixed(1) + ' dB';
+        $('vrms').textContent = d.speechBand.toFixed(1) + ' dB';
+        $('floor').textContent = d.floor.toFixed(1) + ' dB';
+        $('fill').style.width = pct(d.outRms) + '%';
+        $('fill').style.setProperty('--w', (100 / Math.max(pct(d.outRms), 1) * 100) + '%');
+        $('peakMark').style.left = pct(d.outPeak) + '%';
+        $('status').textContent = d.status;
+        $('rate').textContent = (d.rate / 1000) + ' kHz';
+        $('rms').textContent = d.rms.toFixed(1) + ' dBFS';
+        $('speech').textContent = d.speech.toFixed(1) + ' dBFS';
+        $('dc').textContent = d.dc;
+        $('channel').textContent = 'PDM (SELECT=GND, 3.072 MHz / 64x)';
+        $('minmax').textContent = d.min + ' / ' + d.max;
+        $('dropped').textContent = d.dropped;
+        $('pins').textContent = `GP${d.pins.clk} / GP${d.pins.data}`;
+        $('uptime').textContent = d.uptime + ' s';
+        $('dspLoad').textContent = d.dspLoad + ' %';
+        $('fw').textContent = (d.fw || '?') + (d.wdReset ? ' (recovered from a freeze)' : '');
+        $('fwBadge').textContent = 'firmware ' + d.fw + ' \u00b7 setup mode' + (d.wdReset ? ' (rebooted after a freeze)' : '');
+        $('savedNote').textContent = d.saved ? 'This board already has saved settings; calibrating again replaces them.' : '';
+        $('fwBadge').className = 'fwbadge' + ((d.wdReset || d.fw !== '@RGB_MIC_FW_VERSION@') ? ' warn' : '');
+        // Browser showing a cached page from an older firmware: reload it once, bypassing the cache.
+        if (d.fw !== '@RGB_MIC_FW_VERSION@') {
+          let tried = false;
+          try { tried = !!sessionStorage.getItem('rgbmicReload' + d.fw); sessionStorage.setItem('rgbmicReload' + d.fw, '1'); } catch (e) {}
+          if (!tried) location.replace('/index.shtml?v=' + encodeURIComponent(d.fw) + '-' + Date.now());
+        }
+        if (Date.now() - ledTouched > 1500) $('led').checked = d.led;
+        if (typeof d.preview === 'boolean' && Date.now() - keysTouched > 1200) $('previewLed').checked = d.preview;
+        setCfgUi(d.cfg);
+        if (d.keys) updateKeysUi(d.keys, d);
+        if (d.wave && d.wave.length) drawWave(d.wave);
+        histIn.push(d.status === 'ok' ? d.speechBand : FLOOR); histOut.push(d.status === 'ok' ? d.outRms : FLOOR);
+        if (histIn.length > 300) { histIn.shift(); histOut.shift(); }
+        drawHist();
+        calSample(d);
+      } catch (e) {
+        boardStalled();
+      }
+      setTimeout(poll, 100);
+    }
+
+    $('led').addEventListener('change', () => {
+      ledTouched = Date.now();
+      fetch('/led.cgi', { method: 'POST', body: 'on=' + ($('led').checked ? 1 : 0),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(() => {});
+    });
+    poll();
+      $('saveMic').addEventListener('click', () => {
+      $('saveMic').disabled = true;
+      $('saveMic').textContent = 'Saved. Restarting as a microphone\u2026';
+      fetch('/micmode.cgi', { method: 'POST', body: 'go=1', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(() => {});
+    });
+
+    // ---------- Room calibration ----------
+    const SCRIPT_SPEECH = [
+      'Sixty-six sharp scissors sat beside the stove.',
+      'Pack the purple paper plates by the back porch.',
+      'Thick fog filled the field, but the fire felt fine.',
+      'Quick kites keep catching the cold, quiet wind.',
+      'Hold that thought… and let it fade away.'
+    ];
+    const SCRIPT_WHISPER = ['Hush, it’s just us. Should we stop softly?', 'Few people whisper past the hallway.'];
+    const PHASES = [
+      { id: 'quiet1', title: 'Stay silent', secs: 8, hint: 'No talking, typing or moving. Measuring the room noise.' },
+      { id: 'speech', title: 'Read these in your normal voice', secs: 20, lines: SCRIPT_SPEECH },
+      { id: 'whisper', title: 'Now whisper these', secs: 10, lines: SCRIPT_WHISPER },
+      { id: 'quiet2', title: 'Silent again', secs: 6, hint: 'Last check of the room.' }
+    ];
+    const READY_SECS = 3;
+    const cal = { running: false, phase: -1, start: 0, ready: true, data: {}, result: null };
+    const q = (arr, p) => { if (!arr.length) return NaN; const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p / 100 * s.length))]; };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const show = (id, on) => { $(id).hidden = !on; };
+
+    function calBegin() {
+      cal.running = true; cal.phase = 0; cal.data = {}; cal.got = 0; cal.ready = true;
+      PHASES.forEach(p => cal.data[p.id] = []);
+      show('calIdle', false); show('calDone', false); show('calRun', true);
+      calRender();
+    }
+    function calCancel() { cal.running = false; show('calRun', false); show('calIdle', true); }
+    function calRender() {
+      const p = PHASES[cal.phase];
+      $('calStep').textContent = `Step ${cal.phase + 1} of ${PHASES.length}`;
+      const have = cal.ready ? 0 : cal.data[p.id].length, el = have / RATE;
+      if (cal.ready) {
+        $('calTitle').textContent = 'Get ready: ' + p.title.toLowerCase();
+        $('calCount').textContent = Math.max(1, Math.ceil(READY_SECS - cal.got / RATE)) + ' s';
+      } else {
+        $('calTitle').textContent = p.title;
+        $('calCount').textContent = Math.max(1, Math.ceil(p.secs - el)) + ' s left';
+      }
+      if (p.lines) {
+        const per = p.secs / p.lines.length, cur = cal.ready ? -1 : Math.floor(el / per);
+        $('calText').innerHTML = p.lines.map((l, i) => `<p class="${i === cur ? 'now' : ''}">${l}</p>`).join('');
+      } else {
+        $('calText').innerHTML = `<span class="hint">${p.hint}</span>`;
+      }
+    }
+    // Phases advance on received measurements, not wall-clock time, so a stalled connection
+    // pauses the calibration instead of skipping part of it.
+    const RATE = 9;  // measurements per second the page normally gets
+    let lastSampleAt = 0, readyStreak = 0, everReady = false, stallSince = 0, savingUntil = 0;
+    function boardReady(ms, d) {
+      lastSampleAt = Date.now(); stallSince = 0;
+      if (savingUntil && Date.now() > savingUntil - 6500) {
+        savingUntil = 0;
+        $('swSaveOnly').disabled = false; $('swSaveOnly').textContent = 'Save';
+        $('swSaveMsg').textContent = 'Saved to flash!'; $('swSaveMsg').className = 'iomsg';
+      }
+      if (d.status !== 'ok') {
+        readyStreak = 0;
+      } else if (ms < 1000) {
+        readyStreak = Math.min(5, readyStreak + 1);
+      }
+      if (readyStreak >= 5) everReady = true;
+      const btn = $('calStart');
+      if (!cal.running) {
+        btn.disabled = !everReady;
+        btn.textContent = everReady ? 'Start calibration' : 'Waiting for the board\u2026 ' + Math.min(99, readyStreak * 20) + '%';
+      }
+    }
+    function boardStalled() {
+      readyStreak = 0;
+      if (!stallSince) stallSince = Date.now();
+      if (Date.now() < savingUntil) {
+        $('banner').textContent = 'Saving to flash and reconnecting…';
+        $('banner').className = 'banner';
+        return;
+      }
+      if (Date.now() - stallSince > 4000) {
+        $('banner').textContent = 'Lost connection to the board. Check the USB cable, then reload.';
+        $('banner').className = 'banner bad';
+      }
+      if (cal.running) $('calWait').textContent = 'Waiting for the board\u2026 (paused)';
+    }
+    function calSample(d) {
+      if (!cal.running) return;
+      $('calWait').textContent = '';
+      $('calFill').style.width = pct(d.speechBand) + '%';
+      const p = PHASES[cal.phase];
+      if (cal.ready) {
+        cal.got++;
+        if (cal.got >= READY_SECS * RATE) { cal.ready = false; cal.got = 0; }
+      } else if (d.status === 'ok') {
+        cal.data[p.id].push({ sb: d.speechBand, v: d.voiceRms, vp: d.voicePeak, hum: d.hum });
+        if (cal.data[p.id].length >= p.secs * RATE) {
+          cal.phase++; cal.ready = true; cal.got = 0;
+          if (cal.phase >= PHASES.length) { cal.running = false; calFinish(d.cfg); return; }
+        }
+      }
+      calRender();
+    }
+    function calFinish(cfg) {
+      const quiet = [...cal.data.quiet1, ...cal.data.quiet2];
+      const sp = cal.data.speech, wh = cal.data.whisper;
+      const noise50 = q(quiet.map(s => s.sb), 50), noise90 = q(quiet.map(s => s.sb), 90);
+      const warn = [];
+      // Hum: keep the 120 Hz filter on unless the hum is far below the rest of the room noise.
+      const humLvl = q(quiet.map(s => s.hum), 50), quietVoice = q(quiet.map(s => s.v), 50);
+      const humOn = !(humLvl < quietVoice - 20);
+      // Speaking level (full voice band) while actually talking.
+      const spAct = sp.filter(s => s.sb > noise90 + 6);
+      const speechLvl = q(spAct.map(s => s.v), 60);
+      const crest = q(spAct.map(s => s.vp - s.v), 95);
+      // Whisper level in the speech band.
+      const whAct = wh.filter(s => s.sb > noise90 + 3);
+      const whisperSb = q(whAct.map(s => s.sb), 50);
+      if (spAct.length < 20) warn.push('Hardly any speech was picked up. Is the mic pointing at you and the USB mic streaming?');
+      if (!(whAct.length >= 8) || !(whisperSb - noise90 >= 6)) warn.push('Your whisper is barely above the room noise here. Whispers may be cut. Move the mic closer or reduce the noise and run again.');
+      if (noise90 - noise50 > 8) warn.push('The room got noisy during a silent step (typing, a fan or a voice). Run it again if that wasn’t normal.');
+      // Gate: between the room noise and your whisper.
+      let gateDb = isFinite(whisperSb) ? noise90 + Math.max(4, 0.4 * (whisperSb - noise90)) : noise90 + 6;
+      if (isFinite(whisperSb)) gateDb = Math.min(gateDb, whisperSb - 3);
+      gateDb = Math.round(clamp(Math.max(gateDb, noise90 + 2), -90, -30));
+      const margin = Math.round(clamp(gateDb - noise50, 3, 10));
+      // Hold: cover the short pauses inside your sentences.
+      const gaps = []; let run = 0, seen = false;
+      for (const s of sp) {
+        if (s.sb > gateDb) { if (seen && run > 0 && run <= 8) gaps.push(run); run = 0; seen = true; }
+        else if (seen) run++;
+      }
+      const hold = Math.round(clamp(gaps.length ? q(gaps, 90) * 100 + 100 : 320, 200, 700));
+      // Gain: start where your voice lands on the target; allow +10 dB more for quiet speech.
+      let target = cfg.target;
+      if (isFinite(crest) && target + crest > -2) target = Math.round(clamp(-2 - crest, -30, -12));
+      const startGain = isFinite(speechLvl) ? Math.round(clamp(target - speechLvl, 0, 45)) : cfg.startGain;
+      const maxGain = Math.round(clamp(startGain + 10, 10, 50));
+      cal.result = { agc: 1, gate: 1, hum: humOn ? 1 : 0, target, maxGain, gateDb, gateFloor: cfg.gateFloor, hold, startGain, margin };
+      const rows = [
+        ['Room noise (speech band)', noise50.toFixed(1) + ' dB'],
+        ['120 Hz mains hum', (isFinite(humLvl) ? humLvl.toFixed(1) + ' dB' : '–') + (humOn ? ' → filter on' : ' → filter off')],
+        ['Your normal voice', isFinite(speechLvl) ? speechLvl.toFixed(1) + ' dB' : '–'],
+        ['Your whisper (speech band)', isFinite(whisperSb) ? whisperSb.toFixed(1) + ' dB' : '–'],
+        ['Loudest pops over average', isFinite(crest) ? crest.toFixed(1) + ' dB' : '–'],
+        ['Gate opens at', gateDb + ' dB (and ' + margin + ' dB over the room)'],
+        ['Gate hold after speech', hold + ' ms'],
+        ['Gain for your voice', '+' + startGain + ' dB (up to +' + maxGain + ' dB for quiet speech)']
+      ];
+      $('calTable').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+      $('calWarn').innerHTML = warn.join('<br>'); show('calWarn', warn.length > 0);
+      show('calRun', false); show('calDone', true);
+    }
+    function calBody() { return Object.entries(cal.result).map(([k, v]) => k + '=' + v).join('&'); }
+    function calApply() {
+      cfgTouched = 0;
+      return fetch('/voice.cgi', { method: 'POST', body: calBody(), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    }
+    $('calStart').addEventListener('click', calBegin);
+    $('calAgain').addEventListener('click', calBegin);
+    $('calCancel').addEventListener('click', calCancel);
+    $('calApplyMic').addEventListener('click', async () => {
+      $('calApplyMic').disabled = true; $('calApplyMic').textContent = 'Saving… restarting as a microphone';
+      try { await calApply(); } catch (e) {}
+      fetch('/micmode.cgi', { method: 'POST', body: 'go=1', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(() => {});
+    });
+
+    // ---------- Interactive case drawing, 12-square color popover, brightness & AI Import/Export ----------
+    const COLORS = [
+      { id: 'warm_white', name: 'Warm White', r: 255, g: 224, b: 163, hex: '#ffe0a3' },
+      { id: 'white',      name: 'White',      r: 255, g: 255, b: 255, hex: '#ffffff' },
+      { id: 'cool_white', name: 'Cool White', r: 207, g: 232, b: 255, hex: '#cfe8ff' },
+      { id: 'amber',      name: 'Amber',      r: 245, g: 158, b: 11,  hex: '#f59e0b' },
+      { id: 'red',        name: 'Red',        r: 239, g: 68,  b: 68,  hex: '#ef4444' },
+      { id: 'orange',     name: 'Orange',     r: 249, g: 115, b: 22,  hex: '#f97316' },
+      { id: 'yellow',     name: 'Yellow',     r: 234, g: 179, b: 8,   hex: '#eab308' },
+      { id: 'pink',       name: 'Pink',       r: 236, g: 72,  b: 153, hex: '#ec4899' },
+      { id: 'green',      name: 'Green',      r: 34,  g: 197, b: 94,  hex: '#22c55e' },
+      { id: 'cyan',       name: 'Cyan',       r: 6,   g: 182, b: 212, hex: '#06b6d4' },
+      { id: 'blue',       name: 'Blue',       r: 59,  g: 130, b: 246, hex: '#3b82f6' },
+      { id: 'purple',     name: 'Purple',     r: 168, g: 85,  b: 247, hex: '#a855f7' }
+    ];
+    const CASE_POP_Y = { mic: 20, '3': 115, '2': 213, '1': 312, '0': 410 };
+    const EXAMPLES = [
+      { name: 'Paste', script: 'DOWN:CTRL TAP:V UP:CTRL' },
+      { name: 'Copy',  script: 'DOWN:CTRL TAP:C UP:CTRL' },
+      { name: 'Undo',  script: 'DOWN:CTRL TAP:Z UP:CTRL' },
+      { name: 'Shot',  script: 'DOWN:WIN DOWN:SHIFT TAP:S UP:SHIFT UP:WIN' },
+      { name: 'Cut',   script: 'DOWN:CTRL TAP:X UP:CTRL' },
+      { name: 'Enter', script: 'DOWN:CTRL TAP:V UP:CTRL WAIT:200 TAP:ENTER' }
+    ];
+    const ACT_NAMES = ['mic_toggle', 'mic_wispr', 'wispr', 'ptt', 'setup', 'macro', 'off'];
+    const TRIG_NAMES = ['auto', 'press', 'mic_live', 'wispr', 'setup', 'always', 'off'];
+    const EFF_NAMES = ['solid', 'blink', 'flash2', 'breathe'];
+    const ACT_SHORT = ['Mic', 'Mic', 'Wispr', 'PTT', 'Setup', 'Macro', 'Off'];
+
+    const AI_PROMPT = `You are generating a JSON configuration for my RGB MIC macropad (4 vertical Choc switches: Switch 1 at bottom up to Switch 4 at top, plus a top Microphone LED).
+
+Output ONLY valid JSON matching this exact schema (no markdown fences or explanation):
+{
+  "brightness": 50,
+  "mic": { "trigger": "auto|press|mic_live|wispr|setup|always|off", "effect": "solid|blink|flash2|breathe", "color": "warm_white|white|cool_white|amber|red|orange|yellow|pink|green|cyan|blue|purple|#RRGGBB", "color2": "..." },
+  "switches": [
+    { "id": 1, "action": "mic_toggle|mic_wispr|wispr|ptt|setup|macro|off", "macro": "DOWN:CTRL TAP:V UP:CTRL", "trigger": "...", "effect": "...", "color": "...", "color2": "..." },
+    { "id": 2, ... },
+    { "id": 3, ... },
+    { "id": 4, ... }
+  ]
+}
+Macro tokens (when action is "macro"): TAP:KEY, DOWN:KEY, UP:KEY, WAIT:ms (keys: CTRL, SHIFT, ALT, WIN, A-Z, 0-9, F1-F24, ENTER, SPACE, TAB, ESC, MUTE).
+Note: "flash2" alternates between "color" and "color2".
+
+Here is what I want my buttons and lights to do:
+`;
+
+    const toHex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, v|0)).toString(16).padStart(2, '0')).join('');
+    function parseRgb(v, fb) {
+      if (!v) return fb;
+      const s = String(v).toLowerCase().trim().replace(/\s+/g, '_');
+      if (s === 'off') return [0, 0, 0];
+      const byC = COLORS.find(c => c.id === s || c.name.toLowerCase().replace(/\s+/g, '_') === s);
+      if (byC) return [byC.r, byC.g, byC.b];
+      if (/^#[0-9a-f]{6}$/i.test(s)) return [parseInt(s.slice(1,3),16), parseInt(s.slice(3,5),16), parseInt(s.slice(5,7),16)];
+      return fb;
+    }
+
+    const swatchesHtml = COLORS.map((c, idx) =>
+      `<button type="button" class="cbtn" data-cidx="${idx}" title="${c.name}" style="background:${c.hex}"></button>`
+    ).join('');
+    $('swatchPop').innerHTML = swatchesHtml;
+    $('casePop').innerHTML = swatchesHtml;
+    $('exGrid').innerHTML = EXAMPLES.map((e, idx) =>
+      `<button type="button" class="exbtn" data-ex="${idx}">${e.name}</button>`
+    ).join('');
+
+    let selId = '0', popWhich = 0, popAnchor = 'case';
+    let keysData = null, micLedData = { trig: 0, eff: 1, r: 255, g: 224, b: 163, r2: 239, g2: 68, b2: 68 }, brightVal = 50, keysTouched = 0;
+
+    function curObj() { return selId === 'mic' ? micLedData : (keysData ? keysData[Number(selId)] : null); }
+
+    function renderSelectedEditor() {
+      const isMic = selId === 'mic';
+      const o = curObj();
+      if (!o) return;
+      $('swPanel').hidden = isMic;
+      $('swStateTag').hidden = isMic;
+      $('swTitle').textContent = isMic ? 'Microphone' : 'Switch ' + (Number(selId) + 1);
+      if (!isMic) {
+        $('swAct').value = String(o.act);
+        $('macroBox').hidden = o.act !== 5;
+        if (document.activeElement !== $('macroText')) $('macroText').value = o.m || '';
+      }
+      $('ledTrig').value = String(o.trig);
+      $('ledEff').value = String(o.eff);
+      const off = o.trig === 6 || (!isMic && o.trig === 0 && o.act === 6);
+      $('colorField').hidden = off;
+      const h1 = toHex(o.r, o.g, o.b), h2 = toHex(o.r2, o.g2, o.b2);
+      $('dot1').style.background = h1;
+      $('chip2').hidden = o.eff !== 2;
+      $('dot2').style.background = h2;
+      $('chip1').classList.toggle('open', popWhich === 1 && popAnchor === 'panel');
+      $('chip2').classList.toggle('open', popWhich === 2 && popAnchor === 'panel');
+
+      const activeHex = popWhich === 1 ? h1 : h2;
+      const cPop = $('casePop'), pPop = $('swatchPop');
+      cPop.hidden = !(popWhich && popAnchor === 'case' && !off);
+      pPop.hidden = !(popWhich && popAnchor === 'panel' && !off);
+      if (!cPop.hidden) {
+        cPop.style.left = '178px';
+        cPop.style.top = (CASE_POP_Y[selId] || 200) + 'px';
+        cPop.querySelectorAll('.cbtn').forEach(b => b.classList.toggle('sel', COLORS[Number(b.dataset.cidx)].hex === activeHex));
+      }
+      if (!pPop.hidden) {
+        pPop.querySelectorAll('.cbtn').forEach(b => b.classList.toggle('sel', COLORS[Number(b.dataset.cidx)].hex === activeHex));
+      }
+    }
+
+    function selectItem(id) {
+      selId = id;
+      popWhich = 0;
+      document.querySelectorAll('.hit').forEach(el => el.classList.toggle('sel', el.dataset.id === selId));
+      renderSelectedEditor();
+    }
+
+    function updateKeysUi(keys, d) {
+      keysData = keys;
+      if (d.micLed) micLedData = d.micLed;
+      if (typeof d.brightness === 'number' && Date.now() - keysTouched > 1200) {
+        brightVal = d.brightness;
+        $('brightSlider').value = String(brightVal);
+        $('brightVal').textContent = brightVal + '%';
+      }
+      for (let i = 0; i < 4; i++) {
+        const k = keys[i];
+        const g = $('svgSw' + i);
+        g.classList.toggle('down', !!k.p);
+        $('svgLbl' + i).textContent = ACT_SHORT[k.act] || '?';
+        $('svgLed' + i).setAttribute('fill', (k.trig === 6 || (k.trig === 0 && k.act === 6)) ? '#cbd5e1' : toHex(k.r, k.g, k.b));
+      }
+      $('svgLed4').setAttribute('fill', micLedData.trig === 6 ? 'transparent' : toHex(micLedData.r, micLedData.g, micLedData.b));
+      if (selId !== 'mic') {
+        const st = $('swStateTag'), p = keys[Number(selId)].p;
+        st.textContent = p ? 'PRESSED' : 'released';
+        st.className = 'tag ' + (p ? 'live' : 'off');
+      }
+      if (Date.now() - keysTouched > 1200) renderSelectedEditor();
+    }
+
+    function postKeys(body) {
+      return fetch('/keys.cgi', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    }
+
+    function pushMicLed() {
+      keysTouched = Date.now();
+      micLedData.trig = parseInt($('ledTrig').value, 10) || 0;
+      micLedData.eff = parseInt($('ledEff').value, 10) || 0;
+      $('svgLed4').setAttribute('fill', micLedData.trig === 6 ? 'transparent' : toHex(micLedData.r, micLedData.g, micLedData.b));
+      renderSelectedEditor();
+      const m = micLedData;
+      postKeys(`mic=1&trig=${m.trig}&eff=${m.eff}&r=${m.r}&g=${m.g}&b=${m.b}&r2=${m.r2}&g2=${m.g2}&b2=${m.b2}`).catch(() => {});
+    }
+
+    function pushSelectedKey() {
+      if (selId === 'mic') { pushMicLed(); return; }
+      keysTouched = Date.now();
+      const idx = Number(selId);
+      const k = (keysData && keysData[idx]) ? keysData[idx] : { r: 239, g: 68, b: 68, r2: 34, g2: 197, b2: 94 };
+      k.act = parseInt($('swAct').value, 10) || 0;
+      k.trig = parseInt($('ledTrig').value, 10) || 0;
+      k.eff = parseInt($('ledEff').value, 10) || 0;
+      k.m = $('macroText').value.trim();
+      $('svgLbl' + idx).textContent = ACT_SHORT[k.act] || '?';
+      $('svgLed' + idx).setAttribute('fill', (k.trig === 6 || (k.trig === 0 && k.act === 6)) ? '#cbd5e1' : toHex(k.r, k.g, k.b));
+      renderSelectedEditor();
+      postKeys(`sw=${idx}&act=${k.act}&trig=${k.trig}&eff=${k.eff}&r=${k.r}&g=${k.g}&b=${k.b}&r2=${k.r2}&g2=${k.g2}&b2=${k.b2}&macro=${encodeURIComponent(k.m)}`).catch(() => {});
+    }
+
+    function exportObj() {
+      const colOut = (r, g, b) => {
+        const c = COLORS.find(x => x.r === r && x.g === g && x.b === b);
+        return c ? c.id : toHex(r, g, b);
+      };
+      return {
+        brightness: brightVal,
+        mic: {
+          trigger: TRIG_NAMES[micLedData.trig] || 'auto',
+          effect: EFF_NAMES[micLedData.eff] || 'solid',
+          color: colOut(micLedData.r, micLedData.g, micLedData.b),
+          color2: colOut(micLedData.r2, micLedData.g2, micLedData.b2)
+        },
+        switches: (keysData || []).map((k, i) => ({
+          id: i + 1,
+          action: ACT_NAMES[k.act] || 'off',
+          macro: k.m || '',
+          trigger: TRIG_NAMES[k.trig] || 'auto',
+          effect: EFF_NAMES[k.eff] || 'solid',
+          color: colOut(k.r, k.g, k.b),
+          color2: colOut(k.r2, k.g2, k.b2)
+        }))
+      };
+    }
+
+    async function applyImportJson(txt) {
+      const msg = $('ioMsg');
+      try {
+        const clean = txt.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+        const cfg = JSON.parse(clean);
+        keysTouched = Date.now() + 4000;
+        if (typeof cfg.brightness === 'number') {
+          brightVal = Math.max(0, Math.min(100, Math.round(cfg.brightness)));
+          $('brightSlider').value = String(brightVal);
+          $('brightVal').textContent = brightVal + '%';
+          await postKeys(`bright=${brightVal}`);
+        }
+        if (cfg.mic) {
+          const ti = TRIG_NAMES.indexOf(String(cfg.mic.trigger || '').toLowerCase());
+          const ei = EFF_NAMES.indexOf(String(cfg.mic.effect || '').toLowerCase());
+          if (ti >= 0) micLedData.trig = ti;
+          if (ei >= 0) micLedData.eff = ei;
+          const [r, g, b] = parseRgb(cfg.mic.color, [micLedData.r, micLedData.g, micLedData.b]);
+          const [r2, g2, b2] = parseRgb(cfg.mic.color2, [micLedData.r2, micLedData.g2, micLedData.b2]);
+          Object.assign(micLedData, { r, g, b, r2, g2, b2 });
+          await postKeys(`mic=1&trig=${micLedData.trig}&eff=${micLedData.eff}&r=${r}&g=${g}&b=${b}&r2=${r2}&g2=${g2}&b2=${b2}`);
+        }
+        if (Array.isArray(cfg.switches)) {
+          for (const s of cfg.switches) {
+            const idx = Number(s.id) - 1;
+            if (idx < 0 || idx > 3) continue;
+            const cur = (keysData && keysData[idx]) ? keysData[idx] : { act: 0, trig: 0, eff: 0, r: 239, g: 68, b: 68, r2: 34, g2: 197, b2: 94, m: '' };
+            const ai = ACT_NAMES.indexOf(String(s.action || '').toLowerCase());
+            const ti = TRIG_NAMES.indexOf(String(s.trigger || '').toLowerCase());
+            const ei = EFF_NAMES.indexOf(String(s.effect || '').toLowerCase());
+            const act = ai >= 0 ? ai : cur.act;
+            const trig = ti >= 0 ? ti : cur.trig;
+            const eff = ei >= 0 ? ei : cur.eff;
+            const [r, g, b] = parseRgb(s.color, [cur.r, cur.g, cur.b]);
+            const [r2, g2, b2] = parseRgb(s.color2, [cur.r2, cur.g2, cur.b2]);
+            const macro = typeof s.macro === 'string' ? s.macro.trim() : (cur.m || '');
+            if (keysData && keysData[idx]) Object.assign(keysData[idx], { act, trig, eff, r, g, b, r2, g2, b2, m: macro });
+            await postKeys(`sw=${idx}&act=${act}&trig=${trig}&eff=${eff}&r=${r}&g=${g}&b=${b}&r2=${r2}&g2=${g2}&b2=${b2}&macro=${encodeURIComponent(macro)}`);
+          }
+        }
+        keysTouched = 0;
+        renderSelectedEditor();
+        msg.textContent = 'Applied to device! Click Save to keep.'; msg.className = 'iomsg';
+      } catch (e) {
+        msg.textContent = 'Invalid JSON: ' + e.message; msg.className = 'iomsg err';
+      }
+    }
+
+    function copyText(str) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(str);
+      }
+      const ta = document.createElement('textarea');
+      ta.value = str; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      return Promise.resolve();
+    }
+
+    document.querySelectorAll('.hit').forEach(el => el.addEventListener('click', () => selectItem(el.dataset.id)));
+    document.querySelectorAll('.led-bar').forEach(bar => {
+      bar.addEventListener('click', e => {
+        e.stopPropagation();
+        const same = selId === bar.dataset.cid && popWhich === 1 && popAnchor === 'case';
+        selId = bar.dataset.cid;
+        popAnchor = 'case';
+        popWhich = same ? 0 : 1;
+        document.querySelectorAll('.hit').forEach(el => el.classList.toggle('sel', el.dataset.id === selId));
+        renderSelectedEditor();
+      });
+    });
+    $('chip1').addEventListener('click', e => {
+      e.stopPropagation();
+      const same = popWhich === 1 && popAnchor === 'panel';
+      popAnchor = 'panel'; popWhich = same ? 0 : 1; renderSelectedEditor();
+    });
+    $('chip2').addEventListener('click', e => {
+      e.stopPropagation();
+      const same = popWhich === 2 && popAnchor === 'panel';
+      popAnchor = 'panel'; popWhich = same ? 0 : 2; renderSelectedEditor();
+    });
+    document.querySelectorAll('.swatch-pop .cbtn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const c = COLORS[Number(btn.dataset.cidx)], o = curObj();
+        if (!o) return;
+        if (popWhich === 1) { o.r = c.r; o.g = c.g; o.b = c.b; }
+        else if (popWhich === 2) { o.r2 = c.r; o.g2 = c.g; o.b2 = c.b; }
+        popWhich = 0;
+        pushSelectedKey();
+      });
+    });
+    document.addEventListener('click', () => { if (popWhich) { popWhich = 0; renderSelectedEditor(); } });
+
+    $('swAct').addEventListener('change', pushSelectedKey);
+    $('ledTrig').addEventListener('change', () => { popWhich = 0; pushSelectedKey(); });
+    $('ledEff').addEventListener('change', () => { popWhich = 0; pushSelectedKey(); });
+    let macroTimer = 0;
+    $('macroText').addEventListener('input', () => {
+      keysTouched = Date.now();
+      clearTimeout(macroTimer);
+      macroTimer = setTimeout(pushSelectedKey, 350);
+    });
+    $('previewLed').addEventListener('change', () => {
+      keysTouched = Date.now();
+      postKeys(`preview=${$('previewLed').checked ? 1 : 0}`).catch(() => {});
+    });
+    let brightTimer = 0;
+    $('brightSlider').addEventListener('input', () => {
+      keysTouched = Date.now();
+      brightVal = parseInt($('brightSlider').value, 10) || 0;
+      $('brightVal').textContent = brightVal + '%';
+      clearTimeout(brightTimer);
+      brightTimer = setTimeout(() => { postKeys(`bright=${brightVal}`).catch(() => {}); }, 60);
+    });
+    document.querySelectorAll('.exbtn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $('macroText').value = EXAMPLES[Number(btn.dataset.ex)].script;
+        pushSelectedKey();
+      });
+    });
+    $('swReset').addEventListener('click', () => {
+      keysTouched = 0;
+      postKeys('reset=1').catch(() => {});
+    });
+    $('bootselBtn').addEventListener('click', () => {
+      const b = $('bootselBtn');
+      b.disabled = true; b.textContent = 'Rebooting to RPI-RP2 drive…';
+      $('banner').textContent = 'Board is rebooting into the RPI-RP2 USB drive. Drag your new .uf2 file onto it.';
+      $('banner').className = 'banner';
+      fetch('/bootsel.cgi', { method: 'POST', body: 'go=1', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(() => {});
+    });
+    $('swSaveOnly').addEventListener('click', () => {
+      const btn = $('swSaveOnly'), msg = $('swSaveMsg');
+      btn.disabled = true; btn.textContent = 'Saving…';
+      msg.textContent = 'Writing flash & reconnecting…'; msg.className = 'iomsg';
+      savingUntil = Date.now() + 9000;
+      fetch('/save.cgi', { method: 'POST', body: 'save=1', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(() => {});
+    });
+    $('swSaveMic').addEventListener('click', () => {
+      $('swSaveMic').disabled = true; $('swSaveMic').textContent = 'Saving…';
+      fetch('/micmode.cgi', { method: 'POST', body: 'go=1', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(() => {});
+    });
+    $('copyPromptBtn').addEventListener('click', () => {
+      copyText(AI_PROMPT).then(() => {
+        $('ioMsg').textContent = 'AI prompt copied — paste into any LLM!'; $('ioMsg').className = 'iomsg';
+      });
+    });
+    $('exportBtn').addEventListener('click', () => {
+      $('importText').value = JSON.stringify(exportObj(), null, 2);
+      $('ioMsg').textContent = 'Exported current config.'; $('ioMsg').className = 'iomsg';
+    });
+    $('dlBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(exportObj(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'rgb-mic-config.json'; a.click(); URL.revokeObjectURL(a.href);
+    });
+    $('fileInput').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = () => { $('importText').value = r.result; applyImportJson(r.result); };
+      r.readAsText(f);
+    });
+    $('applyImportBtn').addEventListener('click', () => applyImportJson($('importText').value));
+    $('loadSampleBtn').addEventListener('click', () => {
+      const sample = {
+        mic: { trigger: 'mic_live', effect: 'blink', color: 'red', color2: 'warm_white' },
+        switches: [
+          { id: 1, action: 'mic_wispr', macro: '', trigger: 'press', effect: 'flash2', color: 'red', color2: 'green' },
+          { id: 2, action: 'wispr', macro: '', trigger: 'mic_live', effect: 'solid', color: 'red' },
+          { id: 3, action: 'macro', macro: 'DOWN:CTRL TAP:V UP:CTRL', trigger: 'press', effect: 'solid', color: 'purple' },
+          { id: 4, action: 'setup', macro: '', trigger: 'setup', effect: 'solid', color: 'blue' }
+        ]
+      };
+      $('importText').value = JSON.stringify(sample, null, 2);
+      applyImportJson($('importText').value);
+    });
+</script>
+</body>
+</html>

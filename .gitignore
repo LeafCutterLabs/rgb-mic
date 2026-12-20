@@ -1,0 +1,10 @@
+# Build outputs
+firmware/mic_web_test/build/
+
+# Local test audio recordings & archived old UF2s
+recordings/
+firmware/archive/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

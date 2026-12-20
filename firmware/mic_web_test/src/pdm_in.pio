@@ -1,0 +1,51 @@
+; PDM microphone capture for Knowles SPH0641LM4H-1 (SELECT tied to GND).
+; Side-set bit 0 = CLOCK.
+; With SELECT = GND, the mic asserts DATA after the falling edge of CLOCK (tDD <= 100 ns)
+; and tri-states DATA after the rising edge (tDZ >= 5 ns).
+;
+; 4 PIO cycles per PDM bit at 4 * 3.072 MHz = 12.288 MHz (~81.4 ns/cycle):
+;   cycle 0: CLOCK low  (mic starts driving DATA)
+;   cycle 1: CLOCK low  (DATA settles, ~163 ns total before sampling)
+;   cycle 2: sample DATA (latched before rising edge reaches mic) + CLOCK high
+;   cycle 3: CLOCK high (50% duty cycle)
+;
+; Autopush shifts 32 bits MSB-first into the RX FIFO (2 words = 64 PDM bits = 1 PCM sample).
+
+.program pdm_in
+.side_set 1
+
+.wrap_target
+    nop         side 0 [1]
+    in pins, 1  side 1
+    nop         side 1
+.wrap
+
+% c-sdk {
+#include "hardware/clocks.h"
+#include "hardware/gpio.h"
+
+static inline void pdm_in_program_init(PIO pio, uint sm, uint offset,
+                                       uint data_pin, uint clk_pin,
+                                       uint sample_rate, uint osr) {
+    pio_sm_config c = pdm_in_program_get_default_config(offset);
+    sm_config_set_in_pins(&c, data_pin);
+    sm_config_set_sideset_pins(&c, clk_pin);
+    sm_config_set_in_shift(&c, false, true, 32);  // shift left (MSB first), autopush at 32 bits
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_RX);
+
+    // 4 PIO cycles per PDM bit; PDM clock = sample_rate * osr (3.072 MHz for 48 kHz * 64).
+    float div = static_cast<float>(clock_get_hz(clk_sys)) /
+                (static_cast<float>(sample_rate) * static_cast<float>(osr) * 4.0f);
+    sm_config_set_clkdiv(&c, div);
+
+    pio_gpio_init(pio, data_pin);
+    pio_gpio_init(pio, clk_pin);
+    gpio_disable_pulls(data_pin);  // avoid fighting the mic's tri-state/driver
+
+    pio_sm_set_consecutive_pindirs(pio, sm, data_pin, 1, false);
+    pio_sm_set_consecutive_pindirs(pio, sm, clk_pin, 1, true);
+
+    pio_sm_init(pio, sm, offset, &c);
+    pio_sm_set_enabled(pio, sm, true);
+}
+%}
