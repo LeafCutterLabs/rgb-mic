@@ -274,15 +274,15 @@
 
     <section class="card" id="ioCard">
       <h2>2. Import / Export &amp; AI Prompt</h2>
-      <p class="lede" style="margin:0 0 12px;font-size:0.9rem">Copy the prompt into any LLM, describe what you want each button and light to do, then paste the JSON (or load a <code>.json</code> file) below.</p>
+      <p class="lede" style="margin:0 0 12px;font-size:0.9rem">Copy the prompt into any LLM, or load an RGB MIC / <b>QMK / VIA</b> <code>.json</code> keymap below.</p>
       <div class="row" style="margin-bottom:10px">
         <button type="button" id="copyPromptBtn" class="savebtn" style="padding:9px 14px;font-size:0.88rem">Copy AI Prompt</button>
         <button type="button" id="exportBtn" class="subbtn">Export JSON</button>
         <button type="button" id="dlBtn" class="subbtn">Download .json</button>
-        <label class="subbtn" style="display:inline-block">Load .json file<input type="file" id="fileInput" accept=".json,application/json,text/plain" hidden></label>
+        <label class="subbtn" style="display:inline-block">Load .json file<input type="file" id="fileInput" accept=".json,.vil,application/json,text/plain" hidden></label>
         <span id="ioMsg" class="iomsg"></span>
       </div>
-      <textarea id="importText" spellcheck="false" style="width:100%;min-height:92px;font-family:ui-monospace,monospace;font-size:0.82rem;padding:9px 10px;border-radius:10px;border:1px solid var(--line)" placeholder='Paste JSON config from your LLM here, then click "Apply Config"...'></textarea>
+      <textarea id="importText" spellcheck="false" style="width:100%;min-height:92px;font-family:ui-monospace,monospace;font-size:0.82rem;padding:9px 10px;border-radius:10px;border:1px solid var(--line)" placeholder='Paste RGB MIC JSON or QMK / VIA keymap JSON here, then click "Apply Config"...'></textarea>
       <div class="row" style="margin-top:8px;justify-content:space-between">
         <button type="button" id="applyImportBtn" class="savebtn ghost" style="padding:8px 14px;font-size:0.88rem">Apply Config</button>
         <button type="button" id="loadSampleBtn" class="linkbtn">Try sample (&ldquo;Btn 1 flash red/green, Btn 2 red when mic active&rdquo;)</button>
@@ -914,11 +914,123 @@ Here is what I want my buttons and lights to do:
       };
     }
 
+    // ---------- QMK / VIA / Vial JSON translator ----------
+    const QMK_KEY_MAP = {
+      ENT:'ENTER', ENTER:'ENTER', ESC:'ESC', ESCAPE:'ESC', SPC:'SPACE', SPACE:'SPACE',
+      TAB:'TAB', BSPC:'BACKSPACE', BSPACE:'BACKSPACE', DEL:'DELETE', DELETE:'DELETE',
+      UP:'UP', DOWN:'DOWN', LEFT:'LEFT', RGHT:'RIGHT', RIGHT:'RIGHT',
+      HOME:'HOME', END:'END', PGUP:'PGUP', PGDN:'PGDN',
+      MUTE:'MUTE', VOLU:'VOLUP', VOLD:'VOLDOWN',
+      MINS:'-', EQL:'=', LBRC:'[', RBRC:']', SLSH:'/', COMM:',', DOT:'.',
+      LCTL:'CTRL', RCTL:'RCTRL', LCTRL:'CTRL', LSFT:'SHIFT', RSFT:'RSHIFT', LSHIFT:'SHIFT',
+      LALT:'ALT', RALT:'RALT', LOPT:'ALT', LGUI:'WIN', RGUI:'RWIN', LWIN:'WIN', LCMD:'WIN'
+    };
+    const QMK_MOD_WRAPPERS = {
+      LCTL:['CTRL'], C:['CTRL'], RCTL:['RCTRL'],
+      LSFT:['SHIFT'], S:['SHIFT'], RSFT:['RSHIFT'],
+      LALT:['ALT'], A:['ALT'], RALT:['RALT'],
+      LGUI:['WIN'], G:['WIN'], LWIN:['WIN'], LCMD:['WIN'], RGUI:['RWIN'],
+      C_S:['CTRL','SHIFT'], LCS:['CTRL','SHIFT'], LCA:['CTRL','ALT'],
+      LSA:['SHIFT','ALT'], SGUI:['SHIFT','WIN'], LCG:['CTRL','WIN'],
+      MEH:['CTRL','SHIFT','ALT'], HYPR:['CTRL','SHIFT','ALT','WIN']
+    };
+
+    function qmkBasicKey(code) {
+      let s = String(code || '').trim().toUpperCase();
+      if (s.startsWith('KC_')) s = s.slice(3);
+      if (/^[A-Z0-9]$/.test(s) || /^F([1-9]|1[0-9]|2[0-4])$/.test(s)) return s;
+      return QMK_KEY_MAP[s] || '';
+    }
+
+    function translateViaMacro(str) {
+      const toks = [];
+      let i = 0;
+      while (i < str.length) {
+        if (str[i] === '{') {
+          const end = str.indexOf('}', i);
+          if (end < 0) break;
+          const parts = str.slice(i + 1, end).split(',').map(p => p.trim()).filter(Boolean);
+          const mods = [], keys = [];
+          for (const p of parts) {
+            if (/^\d+$/.test(p)) { toks.push('WAIT:' + p); continue; }
+            const k = qmkBasicKey(p);
+            if (!k) continue;
+            if (['CTRL','RCTRL','SHIFT','RSHIFT','ALT','RALT','WIN','RWIN'].includes(k)) mods.push(k);
+            else keys.push(k);
+          }
+          mods.forEach(m => toks.push('DOWN:' + m));
+          keys.forEach(k => toks.push('TAP:' + k));
+          mods.slice().reverse().forEach(m => toks.push('UP:' + m));
+          i = end + 1;
+        } else {
+          const ch = str[i++];
+          if (ch === ' ') toks.push('TAP:SPACE');
+          else if (ch === '\n') toks.push('TAP:ENTER');
+          else if (/[a-zA-Z0-9]/.test(ch)) {
+            if (ch >= 'A' && ch <= 'Z') toks.push('DOWN:SHIFT', 'TAP:' + ch, 'UP:SHIFT');
+            else toks.push('TAP:' + ch.toUpperCase());
+          }
+        }
+      }
+      return toks.join(' ');
+    }
+
+    function qmkToMacro(expr, macros) {
+      let s = String(expr || '').trim();
+      if (!s || s === 'KC_NO' || s === 'KC_TRNS' || s === 'XXXXXXX' || s === '_______') return null;
+      const mm = s.match(/^(?:MACRO|M)\(?(\d+)\)?$/i);
+      if (mm && Array.isArray(macros)) {
+        const idx = Number(mm[1]);
+        return typeof macros[idx] === 'string' ? translateViaMacro(macros[idx]) : '';
+      }
+      const mods = [];
+      let guard = 0;
+      while (guard++ < 6) {
+        const m = s.match(/^([A-Z0-9_]+)\((.+)\)$/i);
+        if (!m) break;
+        const w = QMK_MOD_WRAPPERS[m[1].toUpperCase()];
+        if (!w) break;
+        mods.push(...w);
+        s = m[2].trim();
+      }
+      const key = qmkBasicKey(s);
+      if (!key) return '';
+      const out = [];
+      mods.forEach(m => out.push('DOWN:' + m));
+      out.push('TAP:' + key);
+      mods.slice().reverse().forEach(m => out.push('UP:' + m));
+      return out.join(' ');
+    }
+
+    function maybeTranslateQmkJson(cfg) {
+      if (Array.isArray(cfg.switches)) return null;  // native RGB MIC JSON
+      let layer0 = null;
+      if (Array.isArray(cfg.layers) && Array.isArray(cfg.layers[0])) {
+        layer0 = cfg.layers[0].flat(Infinity);
+      } else if (Array.isArray(cfg.layout) && Array.isArray(cfg.layout[0])) {
+        layer0 = cfg.layout[0].flat(Infinity).filter(k => k !== -1 && k !== null && k !== undefined);
+      }
+      if (!layer0 || !layer0.length) return null;
+      const macros = Array.isArray(cfg.macros) ? cfg.macros : [];
+      const switches = [];
+      for (let i = 0; i < 4 && i < layer0.length; i++) {
+        const script = qmkToMacro(layer0[i], macros);
+        switches.push({
+          id: i + 1,
+          action: script ? 'macro' : 'off',
+          macro: script || ''
+        });
+      }
+      return { switches };
+    }
+
     async function applyImportJson(txt) {
       const msg = $('ioMsg');
       try {
         const clean = txt.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
-        const cfg = JSON.parse(clean);
+        let cfg = JSON.parse(clean);
+        const qmk = maybeTranslateQmkJson(cfg);
+        if (qmk) cfg = qmk;
         keysTouched = Date.now() + 4000;
         if (typeof cfg.brightness === 'number') {
           brightVal = Math.max(0, Math.min(100, Math.round(cfg.brightness)));
@@ -956,7 +1068,8 @@ Here is what I want my buttons and lights to do:
         }
         keysTouched = 0;
         renderSelectedEditor();
-        msg.textContent = 'Applied to device! Click Save to keep.'; msg.className = 'iomsg';
+        msg.textContent = (qmk ? 'QMK/VIA keymap translated & applied! ' : 'Applied to device! ') + 'Click Save to keep.';
+        msg.className = 'iomsg';
       } catch (e) {
         msg.textContent = 'Invalid JSON: ' + e.message; msg.className = 'iomsg err';
       }

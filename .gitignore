@@ -1,9 +1,10 @@
 # Build outputs
 firmware/mic_web_test/build/
 
-# Local test audio recordings & archived old UF2s
+# Local test audio recordings, archived old UF2s & large promo render frames
 recordings/
 firmware/archive/
+media/promo/
 
 # OS / editor noise
 .DS_Store

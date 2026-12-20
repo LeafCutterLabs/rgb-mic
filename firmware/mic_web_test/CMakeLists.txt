@@ -12,7 +12,7 @@ pico_sdk_init()
 
 # Firmware version: bump this for every build handed out. It is shown in the web page header,
 # the browser tab title and /mic.json.
-set(RGB_MIC_FW_VERSION "v34")
+set(RGB_MIC_FW_VERSION "v35")
 configure_file(${CMAKE_CURRENT_LIST_DIR}/content/index.shtml ${CMAKE_CURRENT_BINARY_DIR}/content/index.shtml @ONLY)
 
 add_executable(rgb_mic_web_test

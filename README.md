@@ -18,11 +18,16 @@ A compact USB-C voice microphone and 4-key RGB macropad built around a **Wavesha
 
 ## Features
 - **USB Voice Microphone (`RGB MIC Voice`)**: 48 kHz 16-bit mono UAC2 microphone (driverless on Windows/macOS/Linux) with real-time RP2040 Core 1 DSP (CIC-4 PDM decimation, 100 Hz HPF, 120 Hz hum notch, 8 kHz LPF, adaptive noise gate, AGC, and peak limiter).
-- **Room Calibration**: Guided ~60-second calibration in the built-in web UI that tunes the noise floor, gate threshold, and speech gain to your room and saves to flash.
+- **Interactive Web Configurator (`http://192.168.7.1`)**:
+  - Clickable case line drawing (`v1.step`) showing all 4 switches and the top mic port with live physical press feedback and a 12-color square popover picker.
+  - **Preview on device** toggle to view your actual assigned LED colors/effects live on the hardware while in Setup mode (otherwise all 5 LEDs breathe blue in Setup mode).
+  - Separate **Save** (saves to flash and stays in Setup mode) and **Save & use as microphone** (saves and reboots into Mic/Keyboard mode) buttons.
+  - Guided ~60-second **Room Calibration** that tunes the noise floor, gate threshold, and speech gain to your room and saves to flash.
 - **4× Programmable Choc Switches + Top Mic LED**:
   - Per-button functions: **Mic toggle**, **Mic toggle + hold Wispr (`Shift+F18`)**, **Wispr toggle**, **Push-to-talk**, **Setup mode**, **`ctrlSCROLL`-style Macro scripts** (`TAP:KEY`, `DOWN:KEY`, `UP:KEY`, `WAIT:ms`), or **Off**.
-  - Per-LED triggers (`Auto`, `When pushed`, `When mic is live`, `When Wispr is on`, `In setup mode`, `Always on`, `Off`) and effects (`Solid`, `Blink`, `Flash 2 colors`, `Breathe`) + global live **LED Brightness** slider.
-- **AI Prompt & JSON Import/Export**: Copy a built-in prompt into any LLM, describe how you want your buttons and lights to behave, and paste or load the resulting `.json` file directly into the web UI (see [docs/llm_config_prompt.md](docs/llm_config_prompt.md)).
+  - Per-LED triggers (`Auto`, `When pushed`, `When mic is live`, `When Wispr is on`, `In setup mode`, `Always on`, `Off`) and effects (`Solid`, `Blink`, `Flash 2 colors`, `Breathe`) + global live **LED Brightness** slider (0%–100%).
+- **AI Prompt, QMK/VIA/Vial & JSON Import/Export**:
+  - Copy a built-in prompt into any LLM, paste/load RGB MIC JSON, or import a **QMK Configurator / VIA / Vial `.json` / `.vil`** keymap (auto-translates Layer 0 keycodes, nested modifiers, and VIA macros onto Switches 1–4; see [docs/llm_config_prompt.md](docs/llm_config_prompt.md)).
 - **Sealed-Case Friendly (No physical `BOOT` button needed)**:
   - **Hold Button 1 + Button 4 for 3 seconds** → LEDs fill up blue `LED0` → `LED3` and toggle between **Setup mode** and **Mic/Keyboard mode**.
   - **Hold Button 1 while plugging in USB** → boots straight into **Setup mode** (`http://192.168.7.1`).
@@ -40,11 +45,11 @@ A compact USB-C voice microphone and 4-key RGB macropad built around a **Wavesha
 | **Button 4** (closest to mic) | `GP5` → `GND` | `LED3` |
 
 ## Latest Firmware
-- Flash [firmware/v34/rgb_mic_v34_usb_mic.uf2](firmware/v34/rgb_mic_v34_usb_mic.uf2) onto the `RPI-RP2` drive.
+- Flash [firmware/v35/rgb_mic_v35_usb_mic.uf2](firmware/v35/rgb_mic_v35_usb_mic.uf2) onto the `RPI-RP2` drive.
 - Source and build instructions are in [firmware/mic_web_test/README.md](firmware/mic_web_test/README.md).
 
 ## Repository Layout
 - `firmware/mic_web_test/` — Pico SDK C/C++ firmware + embedded web configurator (`content/index.shtml`)
-- `firmware/v34/` — Latest compiled `.uf2`
+- `firmware/v35/` — Latest compiled `.uf2`
 - `hardware/` — PCB DXF (`PCB_RP2040mic_2_2026-12-19.dxf`), case STEP (`v1.step`), reference pinouts
 - `docs/` — [llm_config_prompt.md](docs/llm_config_prompt.md) (AI prompt & JSON config schema)
