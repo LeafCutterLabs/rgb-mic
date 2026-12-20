@@ -1,5 +1,19 @@
 # RGB MIC
 
+I built RGB MIC because the tiny microphone icon at the bottom of my screen was too easy to miss. I wanted to glance at my desk and know whether my mic was live. I also wanted to be able to mute it there and know it would stay muted even if an app turned the computer's microphone input back on.
+
+RGB MIC is a USB-C microphone with a dedicated status light and four programmable keys. **It starts muted.** Tap a key to go live and tap again to mute, or use push-to-talk when you only want the mic open while you're holding a key.
+
+## How mute works
+
+The firmware checks two independent mute settings before sending audio over USB. If either RGB MIC or the computer has muted the mic, the computer receives silence. **Unmuting on the computer leaves the device mute in place.** If you mute only in an app, that app can still unmute itself.
+
+For a clear desk indicator, set the top LED to **When mic is live** and choose **Solid** in the [web configurator](http://192.168.7.1) in Setup mode. The light brightens when the device opens the mic and dims when you mute it. It tells you when the mic is available to apps, not which apps are recording.
+
+The mute runs in firmware and leaves the microphone sensor powered. It only controls RGB MIC. If your computer also has a built-in or webcam microphone, check which input your app is using.
+
+## Hardware overview
+
 A compact USB-C voice microphone and 4-key RGB macropad built around a **Waveshare RP2040-Zero**, **Knowles SPH0641LM4H-1** PDM MEMS microphone, **4× Kailh Choc switches**, and **5× SK6812MINI-E** RGB LEDs — with a built-in zero-install web configurator (`http://192.168.7.1`) for room calibration, button/macro mapping, and LED customization.
 
 ## Features
