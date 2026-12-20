@@ -76,3 +76,6 @@ A compact USB-C voice microphone and 4-key RGB macropad built around a **Wavesha
 - `firmware/v35/` — Latest compiled `.uf2`
 - `hardware/` — PCB Gerbers, BOM, Pick-and-Place CSV, case STEP (`v1case.step`), and keycap STEP (`keycap.step`)
 - `docs/` — [llm_config_prompt.md](docs/llm_config_prompt.md) (AI prompt & JSON config schema)
+
+## License
+Released under [CC0 1.0 Universal](LICENSE) — public domain dedication with no restrictions. Use, modify, sell, or share the firmware, hardware, and docs however you like, no attribution required.
